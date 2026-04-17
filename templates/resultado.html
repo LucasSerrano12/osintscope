@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <title>OSINTScope — {{ dominio }}</title>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="page-wrap">
+
+  <div class="page-header">
+    <a href="/" class="back-link">← Nueva búsqueda</a>
+    <h1 class="page-title">Reporte: <span>{{ dominio }}</span></h1>
+    <div class="page-subtitle">$ osintscope --target {{ dominio }} --all-sources</div>
+  </div>
+
+  <!-- WHOIS -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon whois">◈</div>
+      <div class="card-title">WHOIS</div>
+    </div>
+    <div class="card-body">
+      {% if whois.error %}
+        <div class="plan-notice">⚠ {{ whois.error }}</div>
+      {% else %}
+        <div class="data-grid">
+          <div class="data-label">Registrar</div>
+          <div class="data-value">{{ whois.registrar or 'N/A' }}</div>
+          <div class="data-label">Creado</div>
+          <div class="data-value">{{ whois.creado }}</div>
+          <div class="data-label">Vence</div>
+          <div class="data-value">{{ whois.vence }}</div>
+          <div class="data-label">País</div>
+          <div class="data-value">{{ whois.pais }}</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- DNS -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon dns">◎</div>
+      <div class="card-title">DNS</div>
+    </div>
+    <div class="card-body">
+      <div class="data-grid">
+        <div class="data-label">Registros A</div>
+        <div class="data-value">{{ dns.A | join(', ') or 'N/A' }}</div>
+        <div class="data-label">Registros MX</div>
+        <div class="data-value">{{ dns.MX | join(', ') or 'N/A' }}</div>
+        <div class="data-label">Registros NS</div>
+        <div class="data-value">{{ dns.NS | join(', ') or 'N/A' }}</div>
+      </div>
+      {% if dns.TXT %}
+        <div style="margin-top: 16px;">
+          <div class="data-label" style="margin-bottom: 10px;">Registros TXT</div>
+          {% for txt in dns.TXT %}
+            <div class="txt-record">{{ txt }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- VIRUSTOTAL -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon vt">✓</div>
+      <div class="card-title">VirusTotal</div>
+    </div>
+    <div class="card-body">
+      {% if vt.error %}
+        <div class="plan-notice">⚠ {{ vt.error }}</div>
+      {% else %}
+        {% if vt.malicioso > 0 %}
+          <div class="verdict danger">⚠ ALERTA: {{ vt.malicioso }} motores detectaron este dominio como malicioso</div>
+        {% elif vt.sospechoso > 0 %}
+          <div class="verdict warn">⚠ {{ vt.sospechoso }} motores lo marcan como sospechoso</div>
+        {% else %}
+          <div class="verdict ok">✓ Sin detecciones maliciosas</div>
+        {% endif %}
+        <div class="vt-stats">
+          <div class="vt-stat">
+            <div class="vt-stat-number" style="color:var(--critical)">{{ vt.malicioso }}</div>
+            <div class="vt-stat-label">Malicioso</div>
+          </div>
+          <div class="vt-stat">
+            <div class="vt-stat-number" style="color:var(--high)">{{ vt.sospechoso }}</div>
+            <div class="vt-stat-label">Sospechoso</div>
+          </div>
+          <div class="vt-stat">
+            <div class="vt-stat-number" style="color:var(--resolved)">{{ vt.limpio }}</div>
+            <div class="vt-stat-label">Limpio</div>
+          </div>
+          <div class="vt-stat">
+            <div class="vt-stat-number" style="color:var(--accent)">{{ vt.reputacion }}</div>
+            <div class="vt-stat-label">Reputación</div>
+          </div>
+        </div>
+        {% if vt.categorias %}
+          <div style="margin-top:8px">
+            {% for motor, categoria in vt.categorias.items() %}
+              <span class="badge badge-info">{{ categoria }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- SHODAN -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon shodan">⊕</div>
+      <div class="card-title">Shodan</div>
+    </div>
+    <div class="card-body">
+      {% if shodan.error %}
+        <div class="plan-notice">
+          ⚠ Shodan requiere plan pago para consultas de host.
+          IP resuelta: <strong>{{ shodan.ip or 'N/A' }}</strong> —
+          <a href="https://www.shodan.io/host/{{ shodan.ip }}" target="_blank">ver en Shodan →</a>
+        </div>
+      {% else %}
+        <div class="data-grid">
+          <div class="data-label">IP</div>
+          <div class="data-value">{{ shodan.ip }}</div>
+          <div class="data-label">Organización</div>
+          <div class="data-value">{{ shodan.org }}</div>
+          <div class="data-label">País</div>
+          <div class="data-value">{{ shodan.pais }}</div>
+          <div class="data-label">Ciudad</div>
+          <div class="data-value">{{ shodan.ciudad }}</div>
+          <div class="data-label">Puertos</div>
+          <div class="data-value">
+            {% for puerto in shodan.puertos %}
+              <span class="badge badge-warn">{{ puerto }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- IPINFO -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon dns">⊙</div>
+      <div class="card-title">IPInfo</div>
+    </div>
+    <div class="card-body">
+      {% if ipinfo.error %}
+        <div class="plan-notice">⚠ {{ ipinfo.error }}</div>
+      {% else %}
+        <div class="data-grid">
+          <div class="data-label">IP</div>
+          <div class="data-value">{{ ipinfo.ip }}</div>
+          <div class="data-label">País</div>
+          <div class="data-value">{{ ipinfo.pais }}</div>
+          <div class="data-label">Ciudad</div>
+          <div class="data-value">{{ ipinfo.ciudad }}</div>
+          <div class="data-label">Región</div>
+          <div class="data-value">{{ ipinfo.region }}</div>
+          <div class="data-label">ISP / Org</div>
+          <div class="data-value">{{ ipinfo.org }}</div>
+          <div class="data-label">Hostname</div>
+          <div class="data-value">{{ ipinfo.hostname }}</div>
+          <div class="data-label">Timezone</div>
+          <div class="data-value">{{ ipinfo.timezone }}</div>
+          <div class="data-label">Coordenadas</div>
+          <div class="data-value">
+            {% if ipinfo.coordenadas != 'N/A' %}
+              <a href="https://maps.google.com/?q={{ ipinfo.coordenadas }}"
+                 target="_blank"
+                 style="color:var(--accent);text-decoration:none">
+                {{ ipinfo.coordenadas }} →
+              </a>
+            {% else %}
+              N/A
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- EMAIL SECURITY -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon hibp">✉</div>
+    <div class="card-title">Seguridad de Email (SPF / DMARC)</div>
+  </div>
+  <div class="card-body">
+
+    <!-- SPF -->
+    <div style="margin-bottom:20px">
+      <div style="font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;
+                  color:var(--text-dim);margin-bottom:10px">SPF</div>
+      {% if email_sec.spf.estado == 'ok' %}
+        <div class="verdict ok">✓ {{ email_sec.spf.mensaje }}</div>
+      {% elif email_sec.spf.estado == 'warn' %}
+        <div class="verdict warn">⚠ {{ email_sec.spf.mensaje }}</div>
+      {% else %}
+        <div class="verdict danger">✗ {{ email_sec.spf.mensaje }}</div>
+      {% endif %}
+      {% if email_sec.spf.registro %}
+        <div class="txt-record" style="margin-top:8px">{{ email_sec.spf.registro }}</div>
+      {% endif %}
+    </div>
+
+    <!-- DMARC -->
+    <div>
+      <div style="font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;
+                  color:var(--text-dim);margin-bottom:10px">DMARC</div>
+      {% if email_sec.dmarc.estado == 'ok' %}
+        <div class="verdict ok">✓ {{ email_sec.dmarc.mensaje }}</div>
+      {% elif email_sec.dmarc.estado == 'warn' %}
+        <div class="verdict warn">⚠ {{ email_sec.dmarc.mensaje }}</div>
+      {% else %}
+        <div class="verdict danger">✗ {{ email_sec.dmarc.mensaje }}</div>
+      {% endif %}
+      {% if email_sec.dmarc.registro %}
+        <div class="txt-record" style="margin-top:8px">{{ email_sec.dmarc.registro }}</div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+  <!-- HIBP -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon hibp">⚑</div>
+      <div class="card-title">Have I Been Pwned</div>
+    </div>
+    <div class="card-body">
+      {% if hibp.error %}
+        <div class="plan-notice">⚠ {{ hibp.error }}</div>
+      {% elif not hibp.disponible %}
+        <div class="plan-notice">
+          ⚠ {{ hibp.mensaje }}
+          <a href="{{ hibp.link }}" target="_blank">Buscar manualmente →</a>
+        </div>
+      {% elif hibp.brechas | length == 0 %}
+        <div class="verdict ok">✓ No se encontraron brechas para este dominio.</div>
+      {% else %}
+        <div class="verdict danger">⚠ {{ hibp.total_brechas }} brechas — {{ hibp.total_emails }} emails comprometidos</div>
+        {% for brecha in hibp.brechas %}
+          <span class="badge badge-danger">{{ brecha }}</span>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <title>OSINTScope</title>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="grid-bg"></div>
+<div class="login-wrap">
+  <div class="login-logo">
+    <div class="logo-text">⬡ OSINTScope</div>
+    <div class="logo-sub">Open Source Intelligence Investigator</div>
+  </div>
+  <div class="search-box">
+    <h2>Investigar dominio o IP</h2>
+    <p>Consultá WHOIS, DNS, VirusTotal, Shodan y HIBP en un solo lugar.</p>
+    <form action="/buscar" method="POST">
+      <div class="input-group">
+        <input type="text" name="dominio" class="vt-input" placeholder="github.com / 8.8.8.8" required>
+        <button type="submit" class="btn-vt">Analizar →</button>
+      </div>
+    </form>
+    {% if error %}
+      <p class="error-msg">{{ error }}</p>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>
